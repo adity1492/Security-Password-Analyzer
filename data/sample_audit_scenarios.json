@@ -1,0 +1,72 @@
+[
+  {
+    "scenario_id": "SCN-001",
+    "category": "Attack / Common Dictionary",
+    "sample_password": "password123",
+    "context_tokens": [],
+    "expected_posture": "Weak / Compromised"
+  },
+  {
+    "scenario_id": "SCN-002",
+    "category": "Attack / Keyboard Walk + Sequence",
+    "sample_password": "qwerty1234",
+    "context_tokens": [],
+    "expected_posture": "Weak / Pattern"
+  },
+  {
+    "scenario_id": "SCN-003",
+    "category": "Attack / L33t-Speak Substitution",
+    "sample_password": "P@ssw0rd!",
+    "context_tokens": [],
+    "expected_posture": "Weak / Breached"
+  },
+  {
+    "scenario_id": "SCN-004",
+    "category": "Anomalous / Context Leakage",
+    "sample_password": "AcmeCorp#2025",
+    "context_tokens": ["AcmeCorp"],
+    "expected_posture": "Weak / Context Reuse"
+  },
+  {
+    "scenario_id": "SCN-005",
+    "category": "Anomalous / Repeated Segment",
+    "sample_password": "abcabc111!",
+    "context_tokens": [],
+    "expected_posture": "Weak / Repetition"
+  },
+  {
+    "scenario_id": "SCN-006",
+    "category": "Suspicious / Moderate Borderline",
+    "sample_password": "Cobalt9River",
+    "context_tokens": [],
+    "expected_posture": "Medium / Needs Hardening"
+  },
+  {
+    "scenario_id": "SCN-007",
+    "category": "Suspicious / Short High-Diversity",
+    "sample_password": "K9!mP2x",
+    "context_tokens": [],
+    "expected_posture": "Weak / Below Min Length"
+  },
+  {
+    "scenario_id": "SCN-008",
+    "category": "Baseline / Strong Random Password",
+    "sample_password": "V7$kL9#pQ2@mR8!x",
+    "context_tokens": [],
+    "expected_posture": "Strong / Compliant"
+  },
+  {
+    "scenario_id": "SCN-009",
+    "category": "Baseline / Strong Diceware Passphrase",
+    "sample_password": "Cedar-Lantern-Compass-Harbor-47!",
+    "context_tokens": [],
+    "expected_posture": "Strong / Compliant"
+  },
+  {
+    "scenario_id": "SCN-010",
+    "category": "Attack / Credential Stuffing Classic",
+    "sample_password": "Tr0ub4dor&3",
+    "context_tokens": [],
+    "expected_posture": "Weak / Breached"
+  }
+]

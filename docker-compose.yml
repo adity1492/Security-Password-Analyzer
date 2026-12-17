@@ -1,0 +1,28 @@
+services:
+  passguard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: passguard-web
+    ports:
+      - "8000:8000"
+    environment:
+      PASSGUARD_ENV: production
+      PASSGUARD_HIBP_MODE: ${PASSGUARD_HIBP_MODE:-offline}
+      PASSGUARD_LOG_LEVEL: ${PASSGUARD_LOG_LEVEL:-INFO}
+      PASSGUARD_DB_PATH: /app/state/passguard_telemetry.db
+      PASSGUARD_CORS_ORIGINS: http://localhost:8000,http://127.0.0.1:8000
+    volumes:
+      - passguard_state:/app/state
+    read_only: false
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  passguard_state:

@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PassGuard — Password Strength &amp; Breach Intelligence</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">PG</div>
+        <div>
+          <h1 class="brand-title">PassGuard</h1>
+          <p class="brand-subtitle">Identity &amp; Credential Posture Workbench</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary Views">
+        <button type="button" class="nav-tab active" data-view="analyzer">Strength Analyzer</button>
+        <button type="button" class="nav-tab" data-view="generator">Secure Generator</button>
+        <button type="button" class="nav-tab" data-view="telemetry">Telemetry &amp; Attack Lab</button>
+      </nav>
+
+      <div class="status-pill" id="modeBadge" title="Breach Check Engine Mode">
+        <span class="status-dot"></span>
+        <span id="modeBadgeText">HIBP: Offline k-Anonymity</span>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- VIEW 1: REAL-TIME STRENGTH ANALYZER -->
+      <section id="view-analyzer" class="view-panel active">
+        <div class="grid-two-asym">
+          <div class="card analyzer-input-card">
+            <div class="card-header">
+              <div>
+                <h2>Real-Time Password Inspection</h2>
+                <p class="muted">Zero-storage evaluation with pattern analysis, entropy modeling, and k-Anonymity breach checks.</p>
+              </div>
+              <span class="badge badge-neutral" id="nistBadge">Awaiting Input</span>
+            </div>
+
+            <div class="input-group">
+              <label for="passwordInput" class="field-label">Candidate Password or Passphrase</label>
+              <div class="password-field-wrap">
+                <input
+                  id="passwordInput"
+                  type="password"
+                  class="password-input mono"
+                  placeholder="Type or paste a password to inspect in real time..."
+                  autocomplete="off"
+                  spellcheck="false"
+                  maxlength="256"
+                />
+                <button type="button" id="toggleVisibilityBtn" class="btn btn-ghost btn-sm" aria-label="Toggle password visibility">Show</button>
+                <button type="button" id="clearInputBtn" class="btn btn-ghost btn-sm">Clear</button>
+              </div>
+            </div>
+
+            <div class="quick-presets">
+              <span class="preset-label">Quick Test Samples:</span>
+              <button type="button" class="chip-btn" data-sample="qwerty1234" data-context="">qwerty1234</button>
+              <button type="button" class="chip-btn" data-sample="P@ssw0rd!" data-context="">P@ssw0rd!</button>
+              <button type="button" class="chip-btn" data-sample="AcmeCorp#2025" data-context="AcmeCorp">AcmeCorp#2025</button>
+              <button type="button" class="chip-btn" data-sample="Cobalt9River" data-context="">Cobalt9River</button>
+              <button type="button" class="chip-btn" data-sample="Cedar-Lantern-Compass-Harbor-47!" data-context="">Strong Passphrase</button>
+            </div>
+
+            <div class="context-row">
+              <div class="input-group flex-1">
+                <label for="contextInput" class="field-label">Context / Excluded Terms (optional, comma-separated)</label>
+                <input
+                  id="contextInput"
+                  type="text"
+                  class="text-input"
+                  placeholder="e.g. jdoe, acmecorp, finance"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="action-align">
+                <button type="button" id="auditLogBtn" class="btn btn-primary" disabled>Log Anonymized Audit</button>
+              </div>
+            </div>
+            <p class="privacy-note" id="auditFeedback">
+              Privacy Guarantee: Raw passwords and full hashes are never stored or transmitted.
+            </p>
+
+            <!-- Meter & Rating -->
+            <div class="meter-section">
+              <div class="meter-header">
+                <div>
+                  <span class="meter-label">Strength Rating</span>
+                  <div class="rating-row">
+                    <span id="ratingValue" class="rating-pill rating-weak">Weak</span>
+                    <span id="scoreText" class="score-readout mono">0 / 100</span>
+                  </div>
+                </div>
+                <div class="policy-summary-wrap">
+                  <span id="policySummaryText" class="muted">Enter a password to evaluate NIST SP 800-63B alignment.</span>
+                </div>
+              </div>
+              <div class="meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meterTrack">
+                <div class="meter-fill" id="meterFill"></div>
+              </div>
+            </div>
+
+            <!-- 4 Metrics Strip -->
+            <div class="metrics-strip">
+              <div class="metric-tile">
+                <span class="metric-label">Length</span>
+                <span class="metric-value mono" id="statLength">0</span>
+                <span class="metric-sub" id="statLengthSub">Target: 12–16+</span>
+              </div>
+              <div class="metric-tile">
+                <span class="metric-label">Effective Entropy</span>
+                <span class="metric-value mono" id="statEntropy">0.0 b</span>
+                <span class="metric-sub" id="statRawEntropy">Raw: 0.0 bits</span>
+              </div>
+              <div class="metric-tile">
+                <span class="metric-label">Character Classes</span>
+                <span class="metric-value mono" id="statClasses">0 / 4</span>
+                <span class="metric-sub" id="statUnique">0 unique chars</span>
+              </div>
+              <div class="metric-tile">
+                <span class="metric-label">Breach Exposure</span>
+                <span class="metric-value" id="statBreach">Not Checked</span>
+                <span class="metric-sub" id="statBreachCount">k-Anonymity Prefix: —</span>
+              </div>
+            </div>
+
+            <!-- Character Class Pills -->
+            <div class="class-checklist" id="classChecklist">
+              <span class="check-pill" id="chkLower">a-z Lowercase (0)</span>
+              <span class="check-pill" id="chkUpper">A-Z Uppercase (0)</span>
+              <span class="check-pill" id="chkDigits">0-9 Digits (0)</span>
+              <span class="check-pill" id="chkSymbols">!@# Symbols (0)</span>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: CRACK TIME + K-ANONYMITY + REMEDIATION -->
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-header">
+                <h3>Crack-Time Threat Modeling</h3>
+                <span class="badge badge-info">4 Attack Profiles</span>
+              </div>
+              <div class="crack-grid">
+                <div class="crack-item">
+                  <span class="crack-label">Online Throttled (6/min)</span>
+                  <span class="crack-val mono" id="crackOnlineThrottled">—</span>
+                </div>
+                <div class="crack-item">
+                  <span class="crack-label">Online Distributed (100/s)</span>
+                  <span class="crack-val mono" id="crackOnlineFast">—</span>
+                </div>
+                <div class="crack-item">
+                  <span class="crack-label">Offline Slow KDF (Argon2/bcrypt)</span>
+                  <span class="crack-val mono" id="crackOfflineSlow">—</span>
+                </div>
+                <div class="crack-item">
+                  <span class="crack-label">Offline Fast GPU (10B/s SHA)</span>
+                  <span class="crack-val mono" id="crackOfflineFast">—</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>k-Anonymity Privacy Shield</h3>
+                <span class="badge badge-neutral" id="breachModePill">Standby</span>
+              </div>
+              <div class="kanon-box">
+                <div class="kanon-step">
+                  <span class="kanon-label">SHA-1 Prefix Sent (5 chars):</span>
+                  <code class="kanon-code" id="kanonPrefix">—————</code>
+                </div>
+                <div class="kanon-step">
+                  <span class="kanon-label">Candidates Inspected Locally:</span>
+                  <code class="kanon-code" id="kanonCandidates">0</code>
+                </div>
+              </div>
+              <p class="muted small-copy" id="breachDetailText">
+                Only the first 5 characters of the SHA-1 hash are used to fetch matching range buckets; the remaining 35 characters stay strictly in memory.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- WEAKNESSES & SUGGESTIONS -->
+        <div class="grid-two-equal mt-16">
+          <div class="card">
+            <div class="card-header">
+              <h3>Detected Weaknesses &amp; Patterns</h3>
+              <span class="badge badge-neutral" id="weaknessCountBadge">0 findings</span>
+            </div>
+            <div id="weaknessesList" class="findings-list">
+              <div class="empty-state">Enter a password above to inspect patterns, sequences, keyboard walks, and dictionary matches.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Actionable Remediation &amp; Strength Factors</h3>
+              <span class="badge badge-info">Guidance</span>
+            </div>
+            <div id="suggestionsList" class="suggestions-list">
+              <div class="empty-state">Specific hardening tips will appear here in real time.</div>
+            </div>
+            <div id="strengthFactorsWrap" class="strength-factors-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: CRYPTOGRAPHIC GENERATOR -->
+      <section id="view-generator" class="view-panel">
+        <div class="grid-two-asym">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Cryptographic Secret Generator</h2>
+                <p class="muted">Backed by Python CSPRNG (<code>secrets</code>) with unbiased Fisher-Yates shuffling.</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Generation Mode">
+                <button type="button" class="seg-btn active" data-gen-mode="password">Random Password</button>
+                <button type="button" class="seg-btn" data-gen-mode="passphrase">Diceware Passphrase</button>
+              </div>
+            </div>
+
+            <!-- Password Controls -->
+            <div id="genPasswordControls" class="gen-controls">
+              <div class="slider-row">
+                <label for="genLengthRange" class="field-label">Password Length: <strong class="mono" id="genLengthVal">18</strong></label>
+                <input id="genLengthRange" type="range" min="12" max="64" value="18" />
+              </div>
+
+              <div class="toggle-grid">
+                <label class="toggle-item"><input type="checkbox" id="optLower" checked /> Lowercase (a-z)</label>
+                <label class="toggle-item"><input type="checkbox" id="optUpper" checked /> Uppercase (A-Z)</label>
+                <label class="toggle-item"><input type="checkbox" id="optDigits" checked /> Digits (0-9)</label>
+                <label class="toggle-item"><input type="checkbox" id="optSymbols" checked /> Symbols (!@#$)</label>
+                <label class="toggle-item"><input type="checkbox" id="optNoAmbiguous" checked /> Exclude Ambiguous (0, O, 1, l, I)</label>
+              </div>
+            </div>
+
+            <!-- Passphrase Controls -->
+            <div id="genPassphraseControls" class="gen-controls hidden">
+              <div class="slider-row">
+                <label for="genWordsRange" class="field-label">Word Count: <strong class="mono" id="genWordsVal">5</strong></label>
+                <input id="genWordsRange" type="range" min="4" max="10" value="5" />
+              </div>
+
+              <div class="toggle-grid">
+                <div class="select-wrap">
+                  <label for="optSeparator" class="field-label">Separator</label>
+                  <select id="optSeparator" class="text-input">
+                    <option value="-">Hyphen (-)</option>
+                    <option value="_">Underscore (_)</option>
+                    <option value=".">Period (.)</option>
+                    <option value=" ">Space ( )</option>
+                  </select>
+                </div>
+                <label class="toggle-item"><input type="checkbox" id="optCapitalize" checked /> Capitalize Words</label>
+                <label class="toggle-item"><input type="checkbox" id="optAppendNumSym" checked /> Append Number &amp; Symbol</label>
+              </div>
+            </div>
+
+            <div class="gen-actions">
+              <button type="button" id="generateBtn" class="btn btn-primary">Generate Secret</button>
+              <button type="button" id="copySecretBtn" class="btn btn-secondary">Copy to Clipboard</button>
+              <button type="button" id="sendToAnalyzerBtn" class="btn btn-ghost">Inspect in Analyzer</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Generated Output &amp; Verification</h3>
+              <span class="badge badge-strong" id="genRatingBadge">Ready</span>
+            </div>
+
+            <div class="secret-display mono" id="generatedSecretBox" aria-live="polite">
+              Click "Generate Secret" to create a cryptographically strong password.
+            </div>
+            <p class="muted small-copy" id="copyStatusText">Color-coded by character class (letters, digits, symbols).</p>
+
+            <div class="metrics-strip compact-strip">
+              <div class="metric-tile">
+                <span class="metric-label">Verified Score</span>
+                <span class="metric-value mono" id="genScoreVal">—</span>
+              </div>
+              <div class="metric-tile">
+                <span class="metric-label">Effective Entropy</span>
+                <span class="metric-value mono" id="genEntropyVal">—</span>
+              </div>
+              <div class="metric-tile">
+                <span class="metric-label">Fast GPU Crack</span>
+                <span class="metric-value mono" id="genCrackVal">—</span>
+              </div>
+              <div class="metric-tile">
+                <span class="metric-label">Breach Status</span>
+                <span class="metric-value" id="genBreachVal">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: TELEMETRY & ATTACK LAB -->
+      <section id="view-telemetry" class="view-panel">
+        <div class="card toolbar-card">
+          <div>
+            <h2>Policy Telemetry &amp; Synthetic Attack Lab</h2>
+            <p class="muted">Replay realistic weak, anomalous, breached, and strong baseline checks without storing raw secrets.</p>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" id="runDemoReplayBtn" class="btn btn-primary">Run Attack &amp; Baseline Simulation</button>
+            <button type="button" id="refreshTelemetryBtn" class="btn btn-secondary">Refresh</button>
+            <button type="button" id="resetTelemetryBtn" class="btn btn-danger">Reset Lab</button>
+          </div>
+        </div>
+
+        <!-- KPI CARDS -->
+        <div class="kpi-grid mt-16">
+          <div class="card kpi-card">
+            <span class="metric-label">Total Audited Checks</span>
+            <span class="kpi-value mono" id="kpiTotal">0</span>
+            <span class="metric-sub" id="kpiCompliant">0 NIST compliant</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="metric-label">Weak / Non-Compliant</span>
+            <span class="kpi-value mono text-crimson" id="kpiWeak">0</span>
+            <span class="metric-sub" id="kpiWeakPct">0% of checks</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="metric-label">Breached / Common Hits</span>
+            <span class="kpi-value mono text-amber" id="kpiBreached">0</span>
+            <span class="metric-sub">Credential stuffing risk</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="metric-label">Average Score &amp; Entropy</span>
+            <span class="kpi-value mono text-emerald" id="kpiAvgScore">0.0</span>
+            <span class="metric-sub" id="kpiAvgEntropy">0.0 bits avg</span>
+          </div>
+        </div>
+
+        <!-- CHARTS ROW -->
+        <div class="grid-two-equal mt-16">
+          <div class="card">
+            <div class="card-header">
+              <h3>Strength Rating Distribution</h3>
+              <span class="badge badge-neutral">Posture Mix</span>
+            </div>
+            <div id="ratingChart" class="chart-bars">
+              <div class="empty-state">Run the simulation or log an audit to populate charts.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Top Detected Weakness Patterns</h3>
+              <span class="badge badge-info">MITRE T1110 / CWE-521</span>
+            </div>
+            <div id="weaknessChart" class="chart-bars">
+              <div class="empty-state">No pattern telemetry recorded yet.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EVENT FEED TABLE -->
+        <div class="card mt-16">
+          <div class="card-header table-header-wrap">
+            <div>
+              <h3>Anonymized Audit Feed</h3>
+              <p class="muted small-copy">Click any row to inspect weakness codes and policy metadata.</p>
+            </div>
+            <div class="filter-controls">
+              <input id="telemetrySearch" type="search" class="text-input search-input" placeholder="Search preview or weakness code..." />
+              <div class="filter-pills" role="group" aria-label="Filter by Rating">
+                <button type="button" class="chip-btn active" data-filter-rating="">All</button>
+                <button type="button" class="chip-btn" data-filter-rating="Weak">Weak</button>
+                <button type="button" class="chip-btn" data-filter-rating="Medium">Medium</button>
+                <button type="button" class="chip-btn" data-filter-rating="Strong">Strong</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="telemetry-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Timestamp (UTC)</th>
+                  <th>Masked Preview</th>
+                  <th>Length</th>
+                  <th>Score</th>
+                  <th>Rating</th>
+                  <th>Breach Status</th>
+                  <th>Top Findings</th>
+                </tr>
+              </thead>
+              <tbody id="telemetryBody">
+                <tr>
+                  <td colspan="8" class="empty-cell">No telemetry events yet. Click "Run Attack &amp; Baseline Simulation" to populate.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- INSPECTION MODAL -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <h3 id="modalTitle">Telemetry Event Inspection</h3>
+        <button type="button" id="closeModalBtn" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
